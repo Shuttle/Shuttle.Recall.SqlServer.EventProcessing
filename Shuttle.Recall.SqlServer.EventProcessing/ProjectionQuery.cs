@@ -27,7 +27,8 @@ SELECT TOP (1)
     [Name],
     [SequenceNumber],
     [FailureCount],
-    [DeferredUntil]
+    [DeferredUntil],
+    [FailureMessage]
 FROM
     [{schemaAccessor.Schema}].[Projection]
 WHERE
@@ -79,7 +80,8 @@ ORDER BY
             Name = reader.GetString(0),
             SequenceNumber = reader.GetInt64(1),
             FailureCount = reader.GetInt32(2),
-            DeferredUntil = reader.IsDBNull(3) ? null : reader.GetFieldValue<DateTimeOffset>(3)
+            DeferredUntil = reader.IsDBNull(3) ? null : reader.GetFieldValue<DateTimeOffset>(3),
+            FailureMessage = reader.IsDBNull(4) ? null : reader.GetString(4)
         };
     }
 
@@ -108,8 +110,9 @@ DECLARE @MaximumSequenceNumber BIGINT = ISNULL((SELECT MAX(pe.[SequenceNumber]) 
         p.[Name],
         p.[LockedAt],
         p.[DeferredUntil],
-        p.[FailureCount]
-    FROM 
+        p.[FailureCount],
+        p.[FailureMessage]
+    FROM
         [{schemaAccessor.Schema}].[Projection] p WITH (UPDLOCK, READPAST, ROWLOCK)
     WHERE
         {(recallOptions.Value.EventProcessing.IncludedProjections.Count > 0
@@ -151,7 +154,8 @@ SET
 OUTPUT
     inserted.[Name],
     inserted.[SequenceNumber],
-    inserted.[FailureCount];
+    inserted.[FailureCount],
+    inserted.[FailureMessage];
 
 EXEC sp_releaseapplock @Resource = '{ResourceName}', @LockOwner = 'Session';
 ";
@@ -175,7 +179,8 @@ EXEC sp_releaseapplock @Resource = '{ResourceName}', @LockOwner = 'Session';
         var result = new Query.Projection{
             Name=reader.GetString(0),
             SequenceNumber=reader.GetInt64(1),
-            FailureCount=reader.GetInt32(2)
+            FailureCount=reader.GetInt32(2),
+            FailureMessage=reader.IsDBNull(3) ? null : reader.GetString(3)
         };
 
         await recallOptions.Value.Operation.InvokeAsync(new($"[ProjectionQuery.Get/Completed] : projection name = '{result.Name}' / sequence number = {result.SequenceNumber}"), cancellationToken);

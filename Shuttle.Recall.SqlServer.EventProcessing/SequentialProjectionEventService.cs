@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 using Shuttle.Contract;
 using Shuttle.Pipelines;
+using Shuttle.Reflection;
 using Shuttle.Recall.SqlServer.Storage;
 
 namespace Shuttle.Recall.SqlServer.EventProcessing;
@@ -87,7 +88,7 @@ public class SequentialProjectionEventService(IOptions<RecallOptions> recallOpti
 
         var alreadyHandled = await _immediateProjectionEventRepository.ContainsAsync(projection.Name, primitiveEvent.EventId, cancellationToken);
 
-        return new(new(projection.Name, projection.SequenceNumber, projection.FailureCount), primitiveEvent, alreadyHandled);
+        return new(new(projection.Name, projection.SequenceNumber, projection.FailureCount, failureMessage: projection.FailureMessage), primitiveEvent, alreadyHandled);
     }
 
     private async Task RollbackTransactionAsync(CancellationToken cancellationToken)
@@ -138,7 +139,7 @@ public class SequentialProjectionEventService(IOptions<RecallOptions> recallOpti
             return;
         }
 
-        projectionEvent.Projection.Failed();
+        projectionEvent.Projection.Failed(pipelineContext.Pipeline.Exception?.AllMessages());
 
         var delay = GetFailureDuration(_recallOptions.EventProcessing.ProjectionProcessorFailureDurations, projectionEvent.Projection.FailureCount);
 

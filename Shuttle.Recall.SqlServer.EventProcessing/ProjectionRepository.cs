@@ -37,7 +37,8 @@ END
 SELECT
     [Name],
     [SequenceNumber],
-    [FailureCount]
+    [FailureCount],
+    [FailureMessage]
 FROM
     [{schemaAccessor.Schema}].[Projection]
 WHERE
@@ -58,7 +59,7 @@ WHERE
             throw new ApplicationException(string.Format(Resources.ProjectionException));
         }
 
-        return new(reader.GetString(0), reader.GetInt64(1), reader.GetInt32(2));
+        return new(reader.GetString(0), reader.GetInt64(1), reader.GetInt32(2), failureMessage: reader.IsDBNull(3) ? null : reader.GetString(3));
     }
 
     public async Task SaveAsync(Projection projection, CancellationToken cancellationToken = default)
@@ -74,7 +75,8 @@ SET
     [SequenceNumber] = @SequenceNumber,
     [LockedAt] = NULL,
     [DeferredUntil] = @DeferredUntil,
-    [FailureCount] = @FailureCount
+    [FailureCount] = @FailureCount,
+    [FailureMessage] = @FailureMessage
 WHERE
     Name = @Name
 ",
@@ -82,7 +84,8 @@ WHERE
                 new SqlParameter("@Name", projection.Name),
                 new SqlParameter("@SequenceNumber", projection.SequenceNumber),
                 new SqlParameter("@DeferredUntil", (object?)projection.DeferredUntil ?? DBNull.Value),
-                new SqlParameter("@FailureCount", projection.FailureCount)
+                new SqlParameter("@FailureCount", projection.FailureCount),
+                new SqlParameter("@FailureMessage", (object?)projection.FailureMessage ?? DBNull.Value)
             ],
             cancellationToken);
     }
