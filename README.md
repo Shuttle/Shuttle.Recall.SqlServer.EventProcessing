@@ -1,5 +1,7 @@
 # Shuttle.Recall.SqlServer.EventProcessing
 
+> **This repository has been archived.** Its source has been merged into the [Shuttle.Recall](https://github.com/Shuttle/Shuttle.Recall) mono-repo and is no longer maintained here.
+
 A Sql Server implementation of the `Shuttle.Recall` event projection processing mechanism.
 
 ## Installation
